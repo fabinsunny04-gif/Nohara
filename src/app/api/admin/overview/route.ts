@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/supabase/auth-guards";
 import { mapOrderRow } from "@/lib/store-data";
+import { computeRatingSummary, mapProductReviewRow } from "@/lib/reviews";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -16,6 +17,7 @@ export async function GET() {
     profilesRes,
     productsCountRes,
     couponsCountRes,
+    reviewsRes,
   ] = await Promise.all([
     adminDb
       .from("orders")
@@ -39,6 +41,13 @@ export async function GET() {
     adminDb.from("profiles").select("*", { count: "exact", head: true }),
     adminDb.from("products").select("slug, name", { count: "exact" }),
     adminDb.from("coupons").select("*", { count: "exact", head: true }),
+    adminDb
+      .from("product_reviews")
+      .select(
+        "id, product_id, product_slug, user_id, reviewer_name, rating, title, body, is_verified_purchase, is_approved, admin_reply, admin_replied_at, created_at, updated_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(500),
   ]);
 
   const rawOrders = (ordersRes.data || []) as Record<string, unknown>[];
@@ -148,6 +157,32 @@ export async function GET() {
     }
   }
 
+  const mappedReviews =
+    !reviewsRes.error && reviewsRes.data
+      ? reviewsRes.data.map((r) =>
+          mapProductReviewRow(
+            r as Record<string, unknown>,
+            productNameBySlug.get(String(r.product_slug)) || String(r.product_slug)
+          )
+        )
+      : [];
+
+  const approvedReviews = mappedReviews.filter((r) => r.isApproved);
+  const storeRatingStats = computeRatingSummary(approvedReviews);
+  const reviewsBySlug = new Map<
+    string,
+    Array<{ rating: number; isVerifiedPurchase: boolean }>
+  >();
+
+  for (const rev of approvedReviews) {
+    const arr = reviewsBySlug.get(rev.productSlug) || [];
+    arr.push({
+      rating: rev.rating,
+      isVerifiedPurchase: rev.isVerifiedPurchase,
+    });
+    reviewsBySlug.set(rev.productSlug, arr);
+  }
+
   for (const [slug, views] of viewCountsBySlug.entries()) {
     if (!productPerf.has(slug)) {
       productPerf.set(slug, {
@@ -162,7 +197,15 @@ export async function GET() {
 
   const topProducts = Array.from(productPerf.values())
     .sort((a, b) => b.revenueInr - a.revenueInr || b.views - a.views)
-    .slice(0, 8);
+    .slice(0, 8)
+    .map((prod) => {
+      const slugStats = computeRatingSummary(reviewsBySlug.get(prod.slug) || []);
+      return {
+        ...prod,
+        averageRating: slugStats.averageRating,
+        reviewCount: slugStats.reviewCount,
+      };
+    });
 
   const sizeBreakdown = ["XS", "S", "M", "L", "XL", "XXL"].map((size) => ({
     size,
@@ -219,6 +262,16 @@ export async function GET() {
     lowStockVariants,
     recentOrders: orders.slice(0, 8),
     dropSubscribers: subsRes.data || [],
+    reviewsSummary: {
+      totalReviewsCount: mappedReviews.length,
+      approvedReviewsCount: approvedReviews.length,
+      hiddenReviewsCount: mappedReviews.length - approvedReviews.length,
+      verifiedReviewsCount: storeRatingStats.verifiedCount,
+      pendingReplyCount: approvedReviews.filter((r) => !r.adminReply).length,
+      averageRating: storeRatingStats.averageRating,
+      distribution: storeRatingStats.distribution,
+    },
+    recentReviews: mappedReviews.slice(0, 8),
     counts: {
       ordersCount: orders.length,
       productsCount: productsCountRes.count ?? 0,

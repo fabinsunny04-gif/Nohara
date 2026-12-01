@@ -71,6 +71,8 @@ export interface ProductPerformanceRow {
   avgSellingPriceInr: number;
   viewToBagRate: number;
   conversionRate: number;
+  averageRating: number;
+  reviewCount: number;
   sizeUnitsSold: Record<ProductSize, number>;
   totalStock: number;
   lowStockSizes: Array<{ size: ProductSize; stockQty: number }>;
@@ -97,6 +99,8 @@ export interface AdminProductsPerformancePayload {
     avgConversionRate: number;
     lowStockProductsCount: number;
     zeroSalesProductsCount: number;
+    totalReviewsCount: number;
+    avgStoreRating: number;
   };
   fetchedAt: string;
 }

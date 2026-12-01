@@ -56,7 +56,39 @@ export default async function ProductDetailPage({
     false
   );
 
+  const productSchema =
+    product.ratingSummary && product.ratingSummary.reviewCount > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          description: product.shortDescription,
+          image: [product.primaryImage],
+          offers: {
+            "@type": "Offer",
+            priceCurrency: "INR",
+            price: product.priceInr,
+            availability: "https://schema.org/InStock",
+          },
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: product.ratingSummary.averageRating,
+            reviewCount: product.ratingSummary.reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : null;
+
   return (
-    <ProductDetailClient product={product} relatedProducts={relatedProducts} />
+    <>
+      {productSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        />
+      )}
+      <ProductDetailClient product={product} relatedProducts={relatedProducts} />
+    </>
   );
 }

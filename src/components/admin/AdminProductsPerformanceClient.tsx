@@ -11,6 +11,7 @@ import {
   CaretUp,
   DownloadSimple,
   MagnifyingGlass,
+  Star,
 } from "@phosphor-icons/react";
 import {
   escapeCsvCell,
@@ -28,6 +29,7 @@ type SortField =
   | "bag"
   | "wishlist"
   | "conversion"
+  | "rating"
   | "stock";
 
 type ProductFilter = "all" | "active" | "low_stock" | "zero_sales";
@@ -124,6 +126,8 @@ export function AdminProductsPerformanceClient({
           return p.wishlistAdds;
         case "conversion":
           return p.conversionRate;
+        case "rating":
+          return p.averageRating;
         case "stock":
           return p.totalStock;
       }
@@ -164,6 +168,8 @@ export function AdminProductsPerformanceClient({
       "Revenue INR",
       "Avg Selling Price INR",
       "View to Order Conv %",
+      "Average Rating",
+      "Review Count",
       "Live Stock",
       ...ALL_SIZES.map((s) => `${s} Sold`),
     ];
@@ -186,6 +192,8 @@ export function AdminProductsPerformanceClient({
       p.revenueInr,
       p.avgSellingPriceInr,
       p.conversionRate,
+      p.averageRating,
+      p.reviewCount,
       p.totalStock,
       ...ALL_SIZES.map((s) => p.sizeUnitsSold[s] ?? 0),
     ]);
@@ -339,6 +347,7 @@ export function AdminProductsPerformanceClient({
               <option value="bag">Added to Bag</option>
               <option value="wishlist">Wishlists</option>
               <option value="conversion">Conversion %</option>
+              <option value="rating">Customer Rating</option>
               <option value="stock">Live Stock</option>
             </select>
             <button
@@ -616,6 +625,15 @@ export function AdminProductsPerformanceClient({
                     <th className="py-2.5 px-2 text-right">
                       <button
                         type="button"
+                        onClick={() => toggleSort("rating")}
+                        className="hover:text-[#141211] uppercase cursor-pointer"
+                      >
+                        Rating{renderSortIcon("rating")}
+                      </button>
+                    </th>
+                    <th className="py-2.5 px-2 text-right">
+                      <button
+                        type="button"
                         onClick={() => toggleSort("stock")}
                         className="hover:text-[#141211] uppercase cursor-pointer"
                       >
@@ -731,6 +749,17 @@ export function AdminProductsPerformanceClient({
                           <td className="py-3 px-2 text-right font-numeric text-[#141211]">
                             {p.conversionRate}%
                           </td>
+                          <td className="py-3 px-2 text-right font-numeric whitespace-nowrap">
+                            {p.reviewCount > 0 ? (
+                              <span className="inline-flex items-center gap-1 text-xs text-[#141211]">
+                                <Star size={12} weight="fill" className="text-[#C58B2B]" />
+                                <span>{p.averageRating.toFixed(1)}</span>
+                                <span className="text-[#827A73]">({p.reviewCount})</span>
+                              </span>
+                            ) : (
+                              <span className="text-xs text-[#827A73]">—</span>
+                            )}
+                          </td>
                           <td className="py-3 px-2 text-right font-numeric">
                             {p.isCatalogProduct ? (
                               <span
@@ -760,7 +789,7 @@ export function AdminProductsPerformanceClient({
                         </tr>
                         {isExpanded && (
                           <tr className="bg-[#FAF7F2]/60 border-b border-[#E8E2D9]">
-                            <td colSpan={10} className="p-4">
+                            <td colSpan={11} className="p-4">
                               <SizeMatrixDetail product={p} />
                             </td>
                           </tr>

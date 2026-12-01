@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { createPublicSupabaseClient } from "./supabase/admin";
+import { computeRatingSummary } from "./reviews";
 import {
   ALL_SIZES,
   DEFAULT_FAQS,
@@ -157,7 +158,7 @@ export async function getStorefrontDataUncached(): Promise<StorefrontPayload> {
   }
 
   try {
-    const [prodRes, reelsRes, spotRes, faqRes, sizeRes, settingsRes] =
+    const [prodRes, reelsRes, spotRes, faqRes, sizeRes, settingsRes, reviewsRes] =
       await Promise.all([
         supabase
           .from("products")
@@ -184,11 +185,41 @@ export async function getStorefrontDataUncached(): Promise<StorefrontPayload> {
           .select("*")
           .order("sort_order", { ascending: true }),
         supabase.from("store_settings").select("*").eq("id", 1).maybeSingle(),
+        supabase
+          .from("product_reviews")
+          .select("product_slug, rating, is_verified_purchase")
+          .eq("is_approved", true),
       ]);
 
-    const products = prodRes.data?.length
+    const reviewsBySlug = new Map<
+      string,
+      Array<{ rating: number; isVerifiedPurchase: boolean }>
+    >();
+    if (!reviewsRes.error && reviewsRes.data) {
+      for (const r of reviewsRes.data) {
+        const slug = String(r.product_slug || "");
+        if (!slug) continue;
+        const arr = reviewsBySlug.get(slug) || [];
+        arr.push({
+          rating: Number(r.rating ?? 5),
+          isVerifiedPurchase: Boolean(r.is_verified_purchase ?? false),
+        });
+        reviewsBySlug.set(slug, arr);
+      }
+    }
+
+    const baseProducts = prodRes.data?.length
       ? prodRes.data.map((r) => mapDbProduct(r as Record<string, unknown>))
       : DEFAULT_PRODUCTS;
+
+    const products = baseProducts.map((p) => {
+      const rows = reviewsBySlug.get(p.slug);
+      if (!rows || rows.length === 0) return p;
+      return {
+        ...p,
+        ratingSummary: computeRatingSummary(rows),
+      };
+    });
 
     const reels: ReelShowcaseItem[] = reelsRes.data?.length
       ? reelsRes.data.map((r) => ({
@@ -331,6 +362,7 @@ function toBaseSlimProduct(p: NoharaProduct): NoharaProduct {
     showOnHome: p.showOnHome,
     isActive: p.isActive,
     sortOrder: p.sortOrder,
+    ratingSummary: p.ratingSummary,
   };
 }
 

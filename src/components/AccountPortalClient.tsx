@@ -304,6 +304,15 @@ function AccountPortalInner({ initialProfile }: { initialProfile: UserProfile })
                           <p className="text-xs text-[#5C554F]">
                             Size {item.size} × {item.quantity}
                           </p>
+                          {order.paymentStatus === "paid" && (
+                            <Link
+                              href={`/products/${item.productSlug}#customer-reviews`}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#42050A] hover:underline mt-0.5"
+                            >
+                              <span>Rate &amp; review</span>
+                              <ArrowUpRight size={11} />
+                            </Link>
+                          )}
                         </div>
                         <span className="text-sm font-semibold text-[#141211]">
                           {formatInr(item.lineTotalInr)}

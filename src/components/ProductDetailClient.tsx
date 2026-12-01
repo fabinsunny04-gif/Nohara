@@ -22,12 +22,19 @@ import {
   Sparkle,
   Truck,
 } from "@phosphor-icons/react";
-import { formatInr, type NoharaProduct, type ProductSize } from "@/lib/types";
+import {
+  formatInr,
+  type NoharaProduct,
+  type ProductRatingSummary,
+  type ProductSize,
+} from "@/lib/types";
 import { useBag } from "@/context/BagContext";
 import { useWishlist } from "@/context/WishlistContext";
 import { useStore } from "@/context/StoreContext";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { ProductCard } from "./ProductCard";
+import { StarRatingDisplay } from "./StarRating";
+import { ProductReviewsSection } from "./ProductReviewsSection";
 
 const LazySizeGuideModal = dynamic(
   () => import("./SizeGuideModal").then((mod) => mod.SizeGuideModal),
@@ -56,6 +63,9 @@ export function ProductDetailClient({
   const [sizeGuideMounted, setSizeGuideMounted] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<number | null>(0);
+  const [liveRatingSummary, setLiveRatingSummary] = useState<
+    ProductRatingSummary | undefined
+  >(product.ratingSummary);
   const sizePickerRef = useRef<HTMLDivElement>(null);
 
   const selectMediaIndex = (idx: number) => {
@@ -316,6 +326,27 @@ export function ProductDetailClient({
               {product.name}
             </h1>
 
+            <a
+              href="#customer-reviews"
+              className="mt-2 inline-flex items-center gap-2 text-xs text-[#5C554F] hover:text-[#42050A] transition-colors focus-ring rounded"
+            >
+              <StarRatingDisplay
+                rating={liveRatingSummary?.averageRating ?? 0}
+                size={14}
+              />
+              {liveRatingSummary && liveRatingSummary.reviewCount > 0 ? (
+                <span className="font-numeric">
+                  <strong className="text-[#141211]">
+                    {liveRatingSummary.averageRating.toFixed(1)}
+                  </strong>{" "}
+                  / 5 ({liveRatingSummary.reviewCount}{" "}
+                  {liveRatingSummary.reviewCount === 1 ? "review" : "reviews"})
+                </span>
+              ) : (
+                <span>No reviews yet · Be the first to rate</span>
+              )}
+            </a>
+
             <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3 mt-2.5 sm:mt-3">
               <span className="title-1 font-numeric text-[#141211]">
                 {formatInr(activePriceInr)}
@@ -552,6 +583,13 @@ export function ProductDetailClient({
           </div>
         </div>
       </div>
+
+      <ProductReviewsSection
+        productSlug={product.slug}
+        productName={product.name}
+        initialRatingSummary={product.ratingSummary}
+        onSummaryChange={setLiveRatingSummary}
+      />
 
       <section aria-labelledby="related-heading" className="mt-14 sm:mt-24">
         <div className="h-px w-full bg-[#E8E2D9] mb-8 sm:mb-12" aria-hidden="true" />

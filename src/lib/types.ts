@@ -28,6 +28,31 @@ export interface ProductVariant {
   isActive: boolean;
 }
 
+export interface ProductRatingSummary {
+  averageRating: number;
+  reviewCount: number;
+  verifiedCount?: number;
+  distribution?: Record<1 | 2 | 3 | 4 | 5, number>;
+}
+
+export interface ProductReviewRecord {
+  id: string;
+  productId: string;
+  productSlug: string;
+  productName?: string;
+  userId: string;
+  reviewerName: string;
+  rating: number;
+  title: string;
+  body: string;
+  isVerifiedPurchase: boolean;
+  isApproved: boolean;
+  adminReply: string | null;
+  adminRepliedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface NoharaProduct {
   id?: string;
   slug: string;
@@ -55,6 +80,7 @@ export interface NoharaProduct {
   showOnHome?: boolean;
   isActive?: boolean;
   sortOrder?: number;
+  ratingSummary?: ProductRatingSummary;
 }
 
 export interface ReelShowcaseItem {

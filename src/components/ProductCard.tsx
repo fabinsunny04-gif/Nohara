@@ -3,7 +3,7 @@
 import React, { memo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart } from "@phosphor-icons/react";
+import { Heart, Star } from "@phosphor-icons/react";
 import { formatInr, type NoharaProduct } from "@/lib/types";
 import { useWishlist } from "@/context/WishlistContext";
 
@@ -102,6 +102,20 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
         />
 
         <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4 flex flex-col gap-0.5 sm:gap-1">
+          {product.ratingSummary && product.ratingSummary.reviewCount > 0 && (
+            <div className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-numeric font-medium text-[#DFBE8E]">
+              <Star
+                size={11}
+                weight="fill"
+                className="text-[#DFBE8E] shrink-0"
+                aria-hidden="true"
+              />
+              <span>{product.ratingSummary.averageRating.toFixed(1)}</span>
+              <span className="text-[#EFE6D8]/75">
+                ({product.ratingSummary.reviewCount})
+              </span>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2">
             <h3 className="text-[13px] leading-tight sm:text-sm font-medium text-[#FAF7F2] truncate group-hover:text-[#DFBE8E] transition-colors duration-300">
               {product.name}

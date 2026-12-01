@@ -2,8 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, DownloadSimple } from "@phosphor-icons/react";
-import { formatInr, type OrderRecord } from "@/lib/types";
+import { ArrowUpRight, CheckCircle, DownloadSimple, Star } from "@phosphor-icons/react";
+import { formatInr, type OrderRecord, type ProductReviewRecord } from "@/lib/types";
+import { StarRatingDisplay } from "@/components/StarRating";
 
 export interface OverviewPayload {
   kpis: {
@@ -34,6 +35,8 @@ export interface OverviewPayload {
     unitsSold: number;
     revenueInr: number;
     views: number;
+    averageRating?: number;
+    reviewCount?: number;
   }>;
   sizeBreakdown: Array<{ size: string; units: number }>;
   fulfillmentCounts: Record<string, number>;
@@ -52,6 +55,16 @@ export interface OverviewPayload {
     source: string;
     created_at: string;
   }>;
+  reviewsSummary?: {
+    totalReviewsCount: number;
+    approvedReviewsCount: number;
+    hiddenReviewsCount: number;
+    verifiedReviewsCount: number;
+    pendingReplyCount: number;
+    averageRating: number;
+    distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  };
+  recentReviews?: ProductReviewRecord[];
   counts?: {
     ordersCount: number;
     productsCount: number;
@@ -76,6 +89,16 @@ export function AdminAnalyticsPanel({
 
   const { kpis, dailySeries, topProducts, sizeBreakdown, lowStockVariants, dropSubscribers } =
     data;
+  const reviewsSummary = data.reviewsSummary ?? {
+    totalReviewsCount: 0,
+    approvedReviewsCount: 0,
+    hiddenReviewsCount: 0,
+    verifiedReviewsCount: 0,
+    pendingReplyCount: 0,
+    averageRating: 0,
+    distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+  };
+  const recentReviews = data.recentReviews ?? [];
 
   const maxRev = Math.max(1, ...dailySeries.map((d) => d.revenueInr));
   const funnelMax = Math.max(1, kpis.pageViews, kpis.productViews);
@@ -301,6 +324,7 @@ export function AdminAnalyticsPanel({
                 <thead>
                   <tr className="border-b border-[#E8E2D9] text-[#5C554F] text-[11px] uppercase">
                     <th className="py-2 pr-2">Product</th>
+                    <th className="py-2 px-2 text-right">Rating</th>
                     <th className="py-2 px-2 text-right">Views</th>
                     <th className="py-2 px-2 text-right">Sold</th>
                     <th className="py-2 pl-2 text-right">Revenue</th>
@@ -311,6 +335,17 @@ export function AdminAnalyticsPanel({
                     <tr key={p.slug} className="border-b border-[#F3ECE1] last:border-0">
                       <td className="py-2.5 pr-2 font-medium text-[#141211] max-w-[140px] sm:max-w-none truncate">
                         {p.name}
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-numeric whitespace-nowrap">
+                        {p.reviewCount && p.reviewCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-[#141211]">
+                            <Star size={12} weight="fill" className="text-[#C58B2B]" />
+                            <span>{(p.averageRating ?? 0).toFixed(1)}</span>
+                            <span className="text-[#827A73]">({p.reviewCount})</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-[#827A73]">—</span>
+                        )}
                       </td>
                       <td className="py-2.5 px-2 text-right font-numeric text-[#5C554F]">
                         {p.views}
@@ -443,6 +478,170 @@ export function AdminAnalyticsPanel({
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+      </div>
+
+      {/* Customer Ratings & Reviews Analytics */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 p-5 rounded-2xl bg-[#FAF7F2] border border-[#E6DDD1] flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-editorial heading-5 text-[#141211]">
+                Customer Ratings Overview
+              </h2>
+              <p className="caption-5 text-[#5C554F]">
+                Live storefront review score & verified sentiment
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-[#FFFFFF] border border-[#E6DDD1]">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-numeric text-3xl font-semibold text-[#141211]">
+                  {reviewsSummary.approvedReviewsCount > 0
+                    ? reviewsSummary.averageRating.toFixed(1)
+                    : "0.0"}
+                </span>
+                <span className="text-xs font-numeric text-[#827A73]">/ 5</span>
+              </div>
+              <StarRatingDisplay
+                rating={reviewsSummary.averageRating}
+                size={15}
+                className="mt-1"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs font-numeric text-right">
+              <div>
+                <span className="text-[#827A73] block text-[10px] uppercase">Total</span>
+                <strong className="text-[#141211]">
+                  {reviewsSummary.totalReviewsCount}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#827A73] block text-[10px] uppercase">Verified</span>
+                <strong className="text-[#2F5D3A]">
+                  {reviewsSummary.verifiedReviewsCount}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#827A73] block text-[10px] uppercase">Unreplied</span>
+                <strong className="text-[#42050A]">
+                  {reviewsSummary.pendingReplyCount}
+                </strong>
+              </div>
+              <div>
+                <span className="text-[#827A73] block text-[10px] uppercase">Hidden</span>
+                <strong className="text-[#8B1A22]">
+                  {reviewsSummary.hiddenReviewsCount}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {([5, 4, 3, 2, 1] as const).map((starLevel) => {
+              const count = reviewsSummary.distribution[starLevel] ?? 0;
+              const pct =
+                reviewsSummary.approvedReviewsCount > 0
+                  ? Math.round((count / reviewsSummary.approvedReviewsCount) * 100)
+                  : 0;
+              return (
+                <div key={starLevel} className="flex items-center gap-2.5 text-xs">
+                  <span className="inline-flex items-center gap-0.5 w-8 shrink-0 font-numeric font-medium text-[#141211]">
+                    <span>{starLevel}</span>
+                    <Star size={11} weight="fill" className="text-[#C58B2B]" />
+                  </span>
+                  <div className="flex-1 h-2 rounded-full bg-[#EFE6D8] overflow-hidden">
+                    <div
+                      style={{ width: `${count > 0 ? Math.max(4, pct) : 0}%` }}
+                      className="h-full rounded-full bg-[#42050A]"
+                    />
+                  </div>
+                  <span className="w-12 text-right font-numeric text-[11px] text-[#5C554F] shrink-0">
+                    {count} ({pct}%)
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 p-5 rounded-2xl bg-[#FFFFFF] border border-[#E6DDD1] flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-editorial heading-5 text-[#141211]">
+                Recent Customer Reviews
+              </h2>
+              <p className="caption-5 text-[#5C554F]">
+                Latest ratings, comments & moderation status
+              </p>
+            </div>
+            <Link
+              href="/admin/reviews"
+              className="btn-secondary button-xsm !py-1.5 !px-3 shrink-0"
+            >
+              <span>Manage Reviews</span>
+              <ArrowUpRight size={13} />
+            </Link>
+          </div>
+
+          {recentReviews.length === 0 ? (
+            <div className="p-6 rounded-xl bg-[#FAF7F2] border border-[#E6DDD1] text-xs text-[#5C554F]">
+              No customer ratings or reviews submitted yet.
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5 max-h-80 overflow-y-auto pr-0.5">
+              {recentReviews.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E6DDD1] flex flex-col gap-1.5 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StarRatingDisplay rating={rev.rating} size={13} />
+                      <span className="font-semibold text-[#141211]">
+                        {rev.productName || rev.productSlug}
+                      </span>
+                      <span className="text-[#5C554F]">by {rev.reviewerName}</span>
+                      {rev.isVerifiedPurchase && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#E7F2E8] text-[#2F5D3A] text-[10px] font-medium">
+                          <CheckCircle size={10} weight="fill" />
+                          Verified
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded border ${
+                          rev.isApproved
+                            ? "bg-[#E7F2E8] text-[#2F5D3A] border-[#BBD6BF]"
+                            : "bg-[#FBECEC] text-[#8B1A22] border-[#E8BFC2]"
+                        }`}
+                      >
+                        {rev.isApproved ? "Published" : "Hidden"}
+                      </span>
+                      <span className="text-[11px] font-numeric text-[#827A73]">
+                        {new Date(rev.createdAt).toLocaleDateString("en-IN")}
+                      </span>
+                    </div>
+                  </div>
+                  {(rev.title || rev.body) && (
+                    <p className="text-[#5C554F] line-clamp-2">
+                      {rev.title ? <strong className="text-[#141211]">{rev.title}: </strong> : null}
+                      {rev.body}
+                    </p>
+                  )}
+                  {rev.adminReply && (
+                    <p className="text-[11px] text-[#42050A] italic truncate">
+                      Reply: {rev.adminReply}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </div>

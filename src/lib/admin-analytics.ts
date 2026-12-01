@@ -195,7 +195,7 @@ export async function getAdminProductsPerformance(
   const startIso = getRangeStartTimestampIso(range);
   const sizeIndex = new Map(ALL_SIZES.map((s, idx) => [s, idx]));
 
-  const [productsRes, rawOrders, rawEvents] = await Promise.all([
+  const [productsRes, rawOrders, rawEvents, reviewsRes] = await Promise.all([
     adminDb
       .from("products")
       .select(
@@ -237,6 +237,16 @@ export async function getAdminProductsPerformance(
       }
       return query;
     }),
+    (() => {
+      let query = adminDb
+        .from("product_reviews")
+        .select("product_slug, rating")
+        .eq("is_approved", true);
+      if (startIso) {
+        query = query.gte("created_at", startIso);
+      }
+      return query;
+    })(),
   ]);
 
   if (productsRes.error) {
@@ -290,6 +300,8 @@ export async function getAdminProductsPerformance(
       avgSellingPriceInr: 0,
       viewToBagRate: 0,
       conversionRate: 0,
+      averageRating: 0,
+      reviewCount: 0,
       sizeUnitsSold: emptySizeCounts(),
       totalStock,
       lowStockSizes,
@@ -322,6 +334,8 @@ export async function getAdminProductsPerformance(
       avgSellingPriceInr: 0,
       viewToBagRate: 0,
       conversionRate: 0,
+      averageRating: 0,
+      reviewCount: 0,
       sizeUnitsSold: emptySizeCounts(),
       totalStock: 0,
       lowStockSizes: [],
@@ -389,6 +403,24 @@ export async function getAdminProductsPerformance(
     }
   }
 
+  const ratingAccBySlug = new Map<string, { sum: number; count: number }>();
+  let storeRatingSum = 0;
+  let storeRatingCount = 0;
+
+  if (!reviewsRes.error && reviewsRes.data) {
+    for (const r of reviewsRes.data) {
+      const slug = String(r.product_slug || "");
+      const val = Math.min(5, Math.max(1, Number(r.rating ?? 5)));
+      if (!slug) continue;
+      const cur = ratingAccBySlug.get(slug) || { sum: 0, count: 0 };
+      cur.sum += val;
+      cur.count += 1;
+      ratingAccBySlug.set(slug, cur);
+      storeRatingSum += val;
+      storeRatingCount += 1;
+    }
+  }
+
   const products: ProductPerformanceRow[] = Array.from(productMap.values()).map(
     (p) => {
       const ordersCount = paidOrderIdsBySlug.get(p.slug)?.size ?? 0;
@@ -398,6 +430,10 @@ export async function getAdminProductsPerformance(
         p.views > 0 ? Number(((p.addToBagCount / p.views) * 100).toFixed(1)) : 0;
       const conversionRate =
         p.views > 0 ? Number(((ordersCount / p.views) * 100).toFixed(2)) : 0;
+      const rAcc = ratingAccBySlug.get(p.slug);
+      const reviewCount = rAcc?.count ?? 0;
+      const averageRating =
+        reviewCount > 0 ? Math.round((rAcc!.sum / reviewCount) * 10) / 10 : 0;
 
       return {
         ...p,
@@ -405,6 +441,8 @@ export async function getAdminProductsPerformance(
         avgSellingPriceInr,
         viewToBagRate,
         conversionRate,
+        averageRating,
+        reviewCount,
       };
     }
   );
@@ -445,6 +483,11 @@ export async function getAdminProductsPerformance(
       zeroSalesProductsCount: products.filter(
         (p) => p.isCatalogProduct && p.unitsSold === 0
       ).length,
+      totalReviewsCount: storeRatingCount,
+      avgStoreRating:
+        storeRatingCount > 0
+          ? Math.round((storeRatingSum / storeRatingCount) * 10) / 10
+          : 0,
     },
     fetchedAt: new Date().toISOString(),
   };
