@@ -1130,6 +1130,48 @@ function CheckoutPageInner() {
           <span>{submitting ? "Connecting..." : "Pay securely"}</span>
         </button>
       </div>
+
+      {/* Centered payment loading overlay while Cashfree popup initializes */}
+      {submitting && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 bg-[#141211]/35 backdrop-blur-md flex items-center justify-center px-4"
+        >
+          <div className="w-full max-w-xs rounded-2xl bg-[#FAF7F2]/95 border border-[#E6DDD1] shadow-2xl px-6 py-6 text-center flex flex-col items-center gap-3.5">
+            <div className="relative w-12 h-12 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full border-2 border-[#E6DDD1]" />
+              <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#42050A] border-r-[#42050A]/60 animate-spin" />
+              <Lock
+                size={18}
+                weight="fill"
+                className="text-[#42050A] animate-pulse"
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <p className="font-editorial text-lg font-medium text-[#141211] leading-snug">
+                Loading payment...
+              </p>
+              <p className="text-xs text-[#5C554F]">
+                Opening secure Cashfree checkout
+              </p>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 pt-1 text-[11px] text-[#827A73]">
+              <span>Powered by</span>
+              <Image
+                src="/brand/cashfree-logo.png"
+                alt="Cashfree"
+                width={72}
+                height={12}
+                className="h-3 w-auto object-contain opacity-90"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
