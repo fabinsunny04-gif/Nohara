@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PRODUCTS, getProductBySlug } from "@/data/catalog";
+import { DEFAULT_PRODUCTS } from "@/lib/catalog-defaults";
+import {
+  getRelatedStoreProducts,
+  getStoreProductBySlug,
+  toShowcaseCardProducts,
+} from "@/lib/store-data";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 
+export const revalidate = 60;
+
 export function generateStaticParams() {
-  return PRODUCTS.map((product) => ({
+  return DEFAULT_PRODUCTS.map((product) => ({
     slug: product.slug,
   }));
 }
@@ -15,7 +22,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getStoreProductBySlug(slug);
   if (!product) {
     return {
       title: "Piece not found | Nohara by Kezeiah",
@@ -38,15 +45,15 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getStoreProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
-  const relatedProducts = PRODUCTS.filter((p) => p.slug !== product.slug).slice(
-    0,
-    4
+  const relatedProducts = toShowcaseCardProducts(
+    await getRelatedStoreProducts(product.slug, 4),
+    false
   );
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { usePrefersReducedMotion } from "@/lib/motion";
 
 interface RevealSectionProps {
   children: React.ReactNode;
@@ -24,7 +24,7 @@ export function RevealSection({
   immediate = false,
 }: RevealSectionProps) {
   const ref = useRef<HTMLElement | null>(null);
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
   const [revealed, setRevealed] = useState(immediate);
 
   useEffect(() => {

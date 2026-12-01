@@ -1,45 +1,51 @@
 "use client";
 
-import React, { useSyncExternalStore, useState } from "react";
+import React, { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { InstagramLogo, ArrowUpRight } from "@phosphor-icons/react";
+import { useStore } from "@/context/StoreContext";
 
 const COOKIE_KEY = "nohara_cookie_ack_v1";
-const emptySubscribe = () => () => {};
+const COOKIE_EVENT = "nohara-cookie-ack";
 
-const DROP_LINKS = [
-  { href: "/products/kalyani", label: "Kalyani" },
-  { href: "/products/duah", label: "Duah" },
-  { href: "/products/noor", label: "Noor" },
-  { href: "/products/meher", label: "Meher" },
-  { href: "/products/zalima", label: "Zalima" },
-  { href: "/products/chandhini", label: "Chandhini" },
-  { href: "/products/gulabi", label: "Gulabi" },
-  { href: "/products/mastani", label: "Mastani" },
-  { href: "/products/sheela", label: "Sheela" },
-  { href: "/products/roohi", label: "Roohi" },
-];
+function subscribeCookieAck(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(COOKIE_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(COOKIE_EVENT, cb);
+  };
+}
+
+function getCookieAckSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(COOKIE_KEY) !== "accepted";
+  } catch {
+    return false;
+  }
+}
+
+function getServerCookieAckSnapshot(): boolean {
+  return false;
+}
 
 export function Footer() {
-  const isMounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
+  const { products, settings, profile, isAdmin } = useStore();
+  const showCookieNotice = useSyncExternalStore(
+    subscribeCookieAck,
+    getCookieAckSnapshot,
+    getServerCookieAckSnapshot
   );
-  const [dismissed, setDismissed] = useState(false);
 
-  const alreadyAccepted =
-    isMounted &&
-    (() => {
-      try {
-        return window.localStorage.getItem(COOKIE_KEY) === "accepted";
-      } catch {
-        return true;
-      }
-    })();
-
-  const showCookieNotice = isMounted && !dismissed && !alreadyAccepted;
+  const dropLinks = useMemo(
+    () =>
+      products.slice(0, 10).map((p) => ({
+        href: `/products/${p.slug}`,
+        label: p.name.replace(" Short Kurti", ""),
+      })),
+    [products]
+  );
 
   const dismissCookie = () => {
     try {
@@ -47,7 +53,7 @@ export function Footer() {
     } catch {
       // Ignore storage errors
     }
-    setDismissed(true);
+    window.dispatchEvent(new Event(COOKIE_EVENT));
   };
 
   return (
@@ -71,10 +77,10 @@ export function Footer() {
                   />
                 </Link>
                 <p className="hidden lg:block body-6 text-[#EFE6D8]/90 max-w-[340px]">
-                  Modern. Rooted. Ours. Contemporary Indian short kurtis tailored by Nohara by Kezeiah.
+                  {settings.tagline} Contemporary Indian short kurtis tailored by {settings.brandName}.
                 </p>
                 <a
-                  href="https://www.instagram.com/nohara.in/"
+                  href={settings.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full border border-[#6D1018] bg-[#42050A] text-[#DFBE8E] text-xs font-medium hover:bg-[#DFBE8E] hover:text-[#2C0307] hover:border-[#DFBE8E] transition-colors duration-300 focus-ring shrink-0"
@@ -85,7 +91,7 @@ export function Footer() {
                 </a>
               </div>
               <p className="lg:hidden text-xs text-[#EFE6D8]/85">
-                Modern. Rooted. Ours. Contemporary Indian short kurtis.
+                {settings.tagline} Contemporary Indian short kurtis.
               </p>
             </div>
 
@@ -144,6 +150,22 @@ export function Footer() {
               <ul className="flex flex-col gap-1.5 sm:gap-2 mt-0.5">
                 <li>
                   <Link
+                    href="/account?tab=orders"
+                    className="text-xs sm:text-sm text-[#FAF7F2]/90 hover:text-[#DFBE8E] transition-colors duration-300 focus-ring"
+                  >
+                    Track order
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={profile ? "/account" : "/login"}
+                    className="text-xs sm:text-sm text-[#FAF7F2]/90 hover:text-[#DFBE8E] transition-colors duration-300 focus-ring"
+                  >
+                    {profile ? "My account" : "Sign in"}
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/#faq"
                     className="text-xs sm:text-sm text-[#FAF7F2]/90 hover:text-[#DFBE8E] transition-colors duration-300 focus-ring"
                   >
@@ -166,6 +188,16 @@ export function Footer() {
                     Terms of use
                   </Link>
                 </li>
+                {isAdmin && (
+                  <li>
+                    <Link
+                      href="/admin"
+                      className="text-xs sm:text-sm text-[#DFBE8E] hover:underline focus-ring"
+                    >
+                      Admin dashboard
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
 
@@ -174,7 +206,7 @@ export function Footer() {
                 Silhouettes
               </p>
               <ul className="grid grid-cols-2 gap-x-6 gap-y-2 mt-0.5">
-                {DROP_LINKS.map((item) => (
+                {dropLinks.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
@@ -190,7 +222,7 @@ export function Footer() {
 
           <div className="border-t border-[#4E070D] pt-4 sm:pt-6 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-center sm:text-left">
             <p className="text-[11px] sm:text-xs text-[#EFE6D8]/75">
-              Nohara by Kezeiah · Kerala, India
+              Nohara by Kezeiah · India
             </p>
             <p className="text-[11px] sm:text-xs text-[#DFBE8E]/90">
               © 2026 Nohara by Kezeiah. All rights reserved.

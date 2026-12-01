@@ -7,37 +7,35 @@ import { BenefitsGrid } from "@/components/BenefitsGrid";
 import { CommunityProof } from "@/components/CommunityProof";
 import { FaqSection } from "@/components/FaqSection";
 import { FinalCta } from "@/components/FinalCta";
+import {
+  getStorefrontData,
+  toShowcaseCardProducts,
+} from "@/lib/store-data";
 
-export default function HomePage() {
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const storefront = await getStorefrontData();
+  const isDefaultSource = storefront.dataSource === "defaults";
+  const defaultExcluded = new Set(["noor", "meher", "mastani"]);
+  const homeProducts = toShowcaseCardProducts(
+    storefront.products.filter((p) =>
+      isDefaultSource ? !defaultExcluded.has(p.slug) : p.showOnHome !== false
+    ),
+    false
+  );
+
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: [
-      {
-        "@type": "Question",
-        name: "How does the corset back adjust?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Lace up eyelets along the back let you adjust waist fit by up to two inches while keeping shoulder alignment structured.",
-        },
+    mainEntity: storefront.faqs.slice(0, 6).map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
       },
-      {
-        "@type": "Question",
-        name: "Which size should I pick?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Choose your size by chest measurement in the XS to XXL size guide on each product page.",
-        },
-      },
-      {
-        "@type": "Question",
-        name: "When will online checkout open?",
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: "Direct online payments and domestic shipping launch next. Items added to your bag stay saved locally.",
-        },
-      },
-    ],
+    })),
   };
 
   return (
@@ -46,14 +44,21 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
-      <HeroSection />
-      <ProductShowcase excludeSlugs={["noor", "meher", "mastani"]} />
+      <HeroSection
+        desktopUrl={storefront.settings.heroDesktopUrl}
+        mobileUrl={storefront.settings.heroMobileUrl}
+      />
+      <ProductShowcase
+        homeOnly
+        productsOverride={homeProducts}
+        totalCountOverride={storefront.products.length}
+      />
       <ProblemSolution />
       <TaglineReveal />
-      <ReelsLookbook />
+      <ReelsLookbook reels={storefront.reels} />
       <BenefitsGrid />
-      <CommunityProof />
-      <FaqSection />
+      <CommunityProof spotlights={storefront.spotlights} />
+      <FaqSection faqs={storefront.faqs} />
       <FinalCta />
     </>
   );

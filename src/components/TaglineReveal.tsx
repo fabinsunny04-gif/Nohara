@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { usePrefersReducedMotion } from "@/lib/motion";
 
 const LINES = [
   "Modern. Rooted. Ours.",
@@ -21,11 +21,11 @@ const WORDS_WITH_BREAKS: Array<{ word: string; lineBreak?: boolean }> = LINES.fl
 export function TaglineReveal() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const wordRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
   const [activeCount, setActiveCount] = useState<number>(0);
 
   useEffect(() => {
-    if (shouldReduceMotion) {
+    if (shouldReduceMotion || activeCount >= WORDS_WITH_BREAKS.length) {
       return;
     }
 
@@ -33,17 +33,25 @@ export function TaglineReveal() {
 
     const updateVisibleWords = () => {
       rafId = null;
+      const container = containerRef.current;
+      if (!container) return;
       const triggerY = window.innerHeight * 0.72;
+      const containerRect = container.getBoundingClientRect();
+      if (containerRect.top > window.innerHeight) {
+        return;
+      }
+
       let count = 0;
       for (let i = 0; i < wordRefs.current.length; i++) {
         const el = wordRefs.current[i];
         if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= triggerY) {
+        if (el.getBoundingClientRect().top <= triggerY) {
           count = i + 1;
         }
       }
-      setActiveCount((prev) => Math.max(prev, count));
+      if (count > 0) {
+        setActiveCount((prev) => (count > prev ? count : prev));
+      }
     };
 
     const scheduleUpdate = () => {
@@ -60,7 +68,7 @@ export function TaglineReveal() {
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
     };
-  }, [shouldReduceMotion]);
+  }, [shouldReduceMotion, activeCount]);
 
   return (
     <section

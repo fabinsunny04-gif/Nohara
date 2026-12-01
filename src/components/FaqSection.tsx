@@ -2,42 +2,10 @@
 
 import React, { useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
+import type { FaqItem } from "@/lib/types";
 import { RevealSection } from "./RevealSection";
 
-const FAQS = [
-  {
-    question: "How does the corset back adjust?",
-    answer:
-      "Lace up eyelets along the back let you adjust waist fit by up to two inches while keeping shoulder alignment structured.",
-  },
-  {
-    question: "Which size should I pick?",
-    answer:
-      "Choose your size by chest measurement in the XS to XXL size guide on each product page.",
-  },
-  {
-    question: "How do bell sleeves and noodle straps fit?",
-    answer:
-      "Bell sleeves stay fitted above the elbow and flare smoothly below, while noodle strap pieces pair adjustable ties with open corset backs.",
-  },
-  {
-    question: "How should I wash block printed pieces?",
-    answer:
-      "Hand wash separately in cold water with mild detergent and dry flat in shade.",
-  },
-  {
-    question: "When will online checkout open?",
-    answer:
-      "Direct online payments and domestic shipping ({{shippingTimeline}}) launch next. Items added to your bag stay saved locally.",
-  },
-  {
-    question: "Will size exchanges be supported?",
-    answer:
-      "Unworn pieces with original tags qualify for size exchanges within {{returnWindow}} once direct checkout launches.",
-  },
-];
-
-export function FaqSection() {
+export function FaqSection({ faqs = [] }: { faqs?: FaqItem[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
@@ -56,7 +24,7 @@ export function FaqSection() {
         </div>
 
         <div className="flex flex-col gap-2">
-          {FAQS.map((faq, idx) => {
+          {faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
               <div

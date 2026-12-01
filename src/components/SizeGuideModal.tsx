@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X, Ruler } from "@phosphor-icons/react";
-import { SIZE_GUIDE_ROWS } from "@/data/catalog";
+import { useStore } from "@/context/StoreContext";
+import { usePresenceTransition } from "@/lib/motion";
 
 interface SizeGuideModalProps {
   open: boolean;
@@ -11,7 +11,8 @@ interface SizeGuideModalProps {
 }
 
 export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const { sizeGuideRows } = useStore();
+  const { mounted, visible, prefersReducedMotion } = usePresenceTransition(open, 450);
 
   useEffect(() => {
     if (!open) return;
@@ -22,31 +23,31 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  return (
-    <AnimatePresence>
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Nohara size guide"
-        >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            onClick={onClose}
-            className="fixed inset-0 bg-[#141211]/50 backdrop-blur-sm"
-          />
+  if (!mounted) return null;
 
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-lg rounded-sm bg-[#FFFFFF] border border-[#E8E2D9] p-6"
-          >
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Nohara size guide"
+    >
+      <div
+        onClick={onClose}
+        className={`fixed inset-0 bg-[#141211]/50 backdrop-blur-sm transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      <div
+        className={`relative z-10 w-full max-w-lg rounded-sm bg-[#FFFFFF] border border-[#E8E2D9] p-6 transition-[opacity,transform] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          visible
+            ? "opacity-100 translate-y-0"
+            : prefersReducedMotion
+              ? "opacity-0 translate-y-0"
+              : "opacity-0 translate-y-6"
+        }`}
+      >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
                 <Ruler size={20} weight="regular" className="text-[#42050A] shrink-0" aria-hidden="true" />
@@ -80,7 +81,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {SIZE_GUIDE_ROWS.map((row) => (
+                  {sizeGuideRows.map((row) => (
                     <tr
                       key={row.size}
                       className="odd:bg-[#FFFFFF] even:bg-[#FAF8F5]"
@@ -109,9 +110,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                 Styles with lace up corset backs adapt up to 2 inches around the waist. Choose your usual bust size for crisp shoulder alignment.
               </p>
             </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+          </div>
+    </div>
   );
 }

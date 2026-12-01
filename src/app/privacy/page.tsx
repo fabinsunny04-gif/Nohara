@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
+import { getStoreSettings } from "@/lib/store-data";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Nohara by Kezeiah",
   description:
-    "Privacy policy for the Nohara by Kezeiah clothing showcase and upcoming direct to consumer storefront.",
+    "Privacy policy for Nohara by Kezeiah online store, accounts, and Cashfree D2C payments.",
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const settings = await getStoreSettings();
+
   return (
     <div className="py-16 sm:py-24 px-4 sm:px-8 max-w-3xl mx-auto">
       <Link
@@ -23,23 +28,23 @@ export default function PrivacyPage() {
         Privacy policy
       </h1>
       <p className="caption-2 text-[#5C554F] mt-2">
-        Effective date: November 30, 2026 · Nohara by Kezeiah
+        Effective date: December 1, 2026 · {settings.brandName}
       </p>
 
       <div className="mt-10 flex flex-col gap-8">
         <section>
           <div className="h-px w-full bg-[#E8E2D9] mb-6" aria-hidden="true" />
-          <h2 className="title-2 text-[#141211]">1. Information stored locally</h2>
+          <h2 className="title-2 text-[#141211]">1. Orders, accounts & payments</h2>
           <p className="body-6 text-[#5C554F] mt-2">
-            Your selected garment pieces, sizes, and bag counts are stored only inside your browser local storage so your bag remains intact across page visits. No payment card numbers or sensitive personal records are collected on this showcase site.
+            When you create an account, save wishlist items, or place an order, we collect your name, email, phone number, and delivery address solely to process fulfillment, order tracking, and exchanges. Online payments are processed securely via Cashfree Payments; card/UPI credentials are never stored on Nohara servers.
           </p>
         </section>
 
         <section>
           <div className="h-px w-full bg-[#E8E2D9] mb-6" aria-hidden="true" />
-          <h2 className="title-2 text-[#141211]">2. Drop alert emails</h2>
+          <h2 className="title-2 text-[#141211]">2. Bag sync & drop alert emails</h2>
           <p className="body-6 text-[#5C554F] mt-2">
-            If you submit an email address for early drop notifications, it will be used exclusively for product restock and online store launch updates once checkout goes live.
+            Your shopping bag and wishlist stay saved locally in browser storage and sync to your account when logged in. Drop list emails are used strictly for restock and new launch notifications.
           </p>
         </section>
 
@@ -47,7 +52,8 @@ export default function PrivacyPage() {
           <div className="h-px w-full bg-[#E8E2D9] mb-6" aria-hidden="true" />
           <h2 className="title-2 text-[#141211]">3. Contact details</h2>
           <p className="body-6 text-[#5C554F] mt-2">
-            For questions regarding privacy or upcoming store orders, reach Nohara by Kezeiah at {"{{contactEmail}}"}.
+            For questions regarding privacy, refunds, or store orders, reach{" "}
+            {settings.brandName} at {settings.contactEmail}.
           </p>
         </section>
       </div>

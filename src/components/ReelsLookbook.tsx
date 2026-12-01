@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Play,
   Pause,
@@ -12,7 +13,8 @@ import {
   CaretRight,
   InstagramLogo,
 } from "@phosphor-icons/react";
-import { REEL_ITEMS, type ReelShowcaseItem } from "@/data/catalog";
+import type { ReelShowcaseItem } from "@/lib/types";
+import { useStore } from "@/context/StoreContext";
 import { RevealSection } from "./RevealSection";
 
 interface ReelCardProps {
@@ -22,44 +24,65 @@ interface ReelCardProps {
 }
 
 function ReelCard({ item, isMuted, onToggleMute }: ReelCardProps) {
+  const cardRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const userPausedRef = useRef(false);
+  const isMutedRef = useRef(isMuted);
 
-  // Sync DOM muted property (React's muted attribute alone does not toggle live playback audio)
   useEffect(() => {
+    isMutedRef.current = isMuted;
     const vid = videoRef.current;
-    if (!vid) return;
-    vid.muted = isMuted;
+    if (vid) vid.muted = isMuted;
   }, [isMuted]);
 
-  // Ensure muted autoplay starts reliably on mount or when entering view unless user paused
+  // Defer loading heavy MP4 files until the card is close to the viewport
   useEffect(() => {
+    const el = cardRef.current;
+    if (!el || shouldLoad) return;
+
+    const loadObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoad(true);
+          loadObserver.disconnect();
+        }
+      },
+      { rootMargin: "350px 300px" }
+    );
+
+    loadObserver.observe(el);
+    return () => loadObserver.disconnect();
+  }, [shouldLoad]);
+
+  // Play muted when visible; pause automatically when scrolled out of view to save CPU/battery
+  useEffect(() => {
+    if (!shouldLoad) return;
     const vid = videoRef.current;
     if (!vid) return;
 
-    const tryPlay = () => {
-      if (userPausedRef.current || !vid.paused) return;
-      vid.muted = isMuted;
-      vid.play().catch(() => {
-        setIsPlaying(!vid.paused);
-      });
-    };
-
-    tryPlay();
-
-    const observer = new IntersectionObserver(
+    const playObserver = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          tryPlay();
+        const visible = entries.some((e) => e.isIntersecting);
+        if (visible) {
+          if (!userPausedRef.current && vid.paused) {
+            vid.muted = isMutedRef.current;
+            vid.play().catch(() => {
+              setIsPlaying(!vid.paused);
+            });
+          }
+        } else if (!vid.paused) {
+          vid.pause();
         }
       },
       { threshold: 0.25 }
     );
 
-    observer.observe(vid);
-    return () => observer.disconnect();
-  }, [isMuted]);
+    playObserver.observe(vid);
+    return () => playObserver.disconnect();
+  }, [shouldLoad]);
 
   const togglePlay = () => {
     const vid = videoRef.current;
@@ -90,29 +113,44 @@ function ReelCard({ item, isMuted, onToggleMute }: ReelCardProps) {
   };
 
   return (
-    <article className="group w-[176px] sm:w-[232px] md:w-[248px] shrink-0 snap-start p-1.5 rounded-xl bg-[#42050A] border border-[#5B0A12] shadow-maroon-card flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1">
+    <article
+      ref={cardRef}
+      className="group w-[176px] sm:w-[232px] md:w-[248px] shrink-0 snap-start p-1.5 rounded-xl bg-[#42050A] border border-[#5B0A12] shadow-maroon-card flex flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1"
+    >
       <div>
         <div className="relative aspect-[9/14] w-full rounded-lg overflow-hidden bg-[#141211]">
-          <video
-            ref={videoRef}
-            src={item.videoSrc}
-            poster={item.posterSrc}
-            autoPlay
-            muted={isMuted}
-            loop
-            playsInline
-            onClick={togglePlay}
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            className="w-full h-full object-cover cursor-pointer"
+          <Image
+            src={item.posterSrc}
+            alt={item.title}
+            fill
+            sizes="(max-width: 640px) 176px, 248px"
+            className="object-cover"
           />
+          {shouldLoad && (
+            <video
+              ref={videoRef}
+              src={item.videoSrc}
+              preload="metadata"
+              autoPlay
+              muted={isMuted}
+              loop
+              playsInline
+              onClick={togglePlay}
+              onLoadedData={() => setVideoReady(true)}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              className={`relative z-[1] w-full h-full object-cover cursor-pointer transition-opacity duration-300 ${
+                videoReady ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          )}
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 sm:h-20 bg-gradient-to-t from-[#140204]/80 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-16 sm:h-20 bg-gradient-to-t from-[#140204]/80 to-transparent"
           />
 
-          <div className="absolute bottom-2 left-2 right-2 sm:bottom-2.5 sm:left-2.5 sm:right-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="absolute bottom-2 left-2 right-2 sm:bottom-2.5 sm:left-2.5 sm:right-2.5 z-[3] flex items-center justify-between gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={togglePlay}
@@ -183,11 +221,13 @@ function ReelControls({
   compact = false,
   canPrev,
   canNext,
+  instagramUrl,
   onScroll,
 }: {
   compact?: boolean;
   canPrev: boolean;
   canNext: boolean;
+  instagramUrl: string;
   onScroll: (direction: -1 | 1) => void;
 }) {
   const btnSize = compact ? "w-9 h-9" : "w-10 h-10";
@@ -197,7 +237,7 @@ function ReelControls({
   return (
     <div className={`flex items-center shrink-0 ${compact ? "gap-1.5" : "gap-2"}`}>
       <a
-        href="https://www.instagram.com/nohara.in/"
+        href={instagramUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Visit @nohara.in on Instagram"
@@ -228,7 +268,12 @@ function ReelControls({
   );
 }
 
-export function ReelsLookbook() {
+export function ReelsLookbook({
+  reels = [],
+}: {
+  reels?: ReelShowcaseItem[];
+}) {
+  const { settings } = useStore();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
@@ -281,6 +326,7 @@ export function ReelsLookbook() {
                 compact
                 canPrev={canPrev}
                 canNext={canNext}
+                instagramUrl={settings.instagramUrl}
                 onScroll={scrollByCards}
               />
             </div>
@@ -294,6 +340,7 @@ export function ReelsLookbook() {
               <ReelControls
                 canPrev={canPrev}
                 canNext={canNext}
+                instagramUrl={settings.instagramUrl}
                 onScroll={scrollByCards}
               />
             </div>
@@ -307,7 +354,7 @@ export function ReelsLookbook() {
           aria-label="Campaign reels slider"
           className="flex items-stretch gap-3 sm:gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pb-1"
         >
-          {REEL_ITEMS.map((item) => (
+          {reels.map((item) => (
             <ReelCard
               key={item.id}
               item={item}

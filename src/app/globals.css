@@ -57,6 +57,13 @@ dfn {
 .font-editorial {
   font-family: var(--font-cormorant), Georgia, serif;
   font-style: normal;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+.font-numeric {
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Smooth infinite fashion marquee */
@@ -71,6 +78,7 @@ dfn {
 
 .animate-marquee {
   animation: nohara-marquee 45s linear infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -68,7 +68,7 @@ export function BenefitsGrid() {
               key={pillar.num}
               className="p-4 sm:p-6 rounded-xl sm:rounded-2xl bg-[#FFFFFF] border border-[#E6DDD1] flex items-start gap-3.5 sm:gap-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#42050A]/50 hover:shadow-soft"
             >
-              <span className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#42050A] text-[#DFBE8E] font-editorial text-lg sm:text-xl shrink-0">
+              <span className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#42050A] text-[#DFBE8E] font-numeric text-sm sm:text-base font-semibold shrink-0">
                 {pillar.num}
               </span>
               <div>

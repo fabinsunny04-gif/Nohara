@@ -3,8 +3,12 @@ import { Manrope, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { Navbar } from "@/components/Navbar";
-import { BagDrawer } from "@/components/BagDrawer";
+import { BagDrawerHost } from "@/components/BagDrawerHost";
 import { Footer } from "@/components/Footer";
+import {
+  getStorefrontData,
+  toStoreContextProducts,
+} from "@/lib/store-data";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -19,7 +23,9 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://nohara.in"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://nohara.in"
+  ),
   title: "Nohara by Kezeiah | Tailored Short Kurtis and Contemporary Ethnic Wear",
   description:
     "Explore artisan block printed short kurtis featuring sculpted corset backs, flared bell sleeves, and noodle strap silhouettes crafted by Nohara by Kezeiah.",
@@ -50,11 +56,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const storefront = await getStorefrontData();
+
   return (
     <html
       lang="en"
@@ -67,13 +75,18 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <Providers>
+        <Providers
+          initialProducts={toStoreContextProducts(storefront.products)}
+          initialSettings={storefront.settings}
+          initialSizeGuide={storefront.sizeGuideRows}
+          initialProfile={null}
+        >
           <Navbar />
           <main id="main-content" className="flex-1">
             {children}
           </main>
           <Footer />
-          <BagDrawer />
+          <BagDrawerHost />
         </Providers>
       </body>
     </html>
